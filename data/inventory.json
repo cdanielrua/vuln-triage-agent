@@ -1,0 +1,65 @@
+{
+  "_comment": "Inventario SIMULADO. En produccion vendria de ECR (anotaciones OCI/SBOM), el catalogo de servicios y el CMDB. Cada dato que no esta en el reto es un SUPUESTO y lleva su id (A1, A2...) documentado en docs/supuestos.md.",
+  "services": {
+    "billing-api": {
+      "team": "billing",
+      "criticality": 1.0,
+      "criticality_reason": "Facturacion electronica: ingreso y obligacion regulatoria (A2)",
+      "internetFacing": true,
+      "image": "billing-api:2026.10.2"
+    },
+    "invoice-pdf-generator": {
+      "team": "invoicing",
+      "criticality": 0.8,
+      "criticality_reason": "Genera los PDF de factura que reciben los clientes (A2)",
+      "internetFacing": true
+    },
+    "reports-service": {
+      "team": "reporting",
+      "criticality": 0.5,
+      "criticality_reason": "Reportes internos, no expuesto (A2)",
+      "internetFacing": false,
+      "build": {
+        "excludes_dev_dependencies": true,
+        "evidence": "Dockerfile usa 'npm ci --omit=dev' (A3)"
+      }
+    }
+  },
+  "images": {
+    "company/base-node:20": {
+      "team": "platform",
+      "derived_images": 38,
+      "derived_include_internet_facing": true,
+      "max_derived_criticality": 1.0
+    },
+    "billing-api:2026.10.2": {
+      "team": "billing",
+      "base_image": "company/base-node:20",
+      "lineage_evidence": "Label OCI org.opencontainers.image.base.name (A1)"
+    },
+    "legacy-reports-worker:1.4": {
+      "team": "reporting",
+      "criticality": 0.5,
+      "scheduled_jobs": [],
+      "scheduled_jobs_note": "No hay tareas programadas registradas; no descarta ejecuciones manuales (A5)"
+    }
+  },
+  "reachability": {
+    "_comment": "Resultado simulado de analisis de alcanzabilidad (call graph / SCA reachability).",
+    "CVE-2026-31201@billing-api": "confirmed",
+    "CVE-2026-30412@invoice-pdf-generator": "unknown"
+  },
+  "threat_intel": {
+    "_comment": "Los CVE del reto son ficticios: no aparecen en CISA KEV ni en EPSS. El agente debe reportarlo como 'desconocido', no como 'sin riesgo'.",
+    "kev": [],
+    "epss": {}
+  },
+  "clusters": {
+    "ecs-prod-main": {
+      "team": "platform",
+      "max_workload_criticality": 1.0,
+      "attacker_access": "internal",
+      "attacker_access_reason": "Escalada local: requiere ejecutar codigo en un contenedor primero (A8)"
+    }
+  }
+}

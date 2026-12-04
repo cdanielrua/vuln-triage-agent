@@ -1,0 +1,790 @@
+{
+  "policy_version": "2026.12.01-1",
+  "cases": [
+    {
+      "case_id": "CASE-001",
+      "finding_ids": [
+        "vuln-001"
+      ],
+      "cve": "CVE-2026-31201",
+      "category": "code",
+      "package": {
+        "name": "xml-fastparse",
+        "ecosystem": "npm",
+        "version": "4.2.1",
+        "fixedVersion": "4.2.3"
+      },
+      "remediation_target": "billing-api",
+      "correlation": [],
+      "assessment": {
+        "risk": 75.4,
+        "p_compromise": 0.7695,
+        "factors": {
+          "exploit": {
+            "state": "public",
+            "p": 0.9,
+            "evidence": "escaner: exploitPublic=true"
+          },
+          "reachability": {
+            "state": "confirmed",
+            "p": 0.95,
+            "evidence": "nota del escaner interno: 'The vulnerable function is called from the /invoices/import endpoint'"
+          },
+          "runtime": {
+            "state": "running",
+            "p": 1.0,
+            "evidence": "produccion, runningTasks=N/D"
+          },
+          "access": {
+            "state": "internet_facing",
+            "p": 0.9,
+            "evidence": "escaner: internetFacing=true"
+          }
+        },
+        "impact": 0.98,
+        "criticality": 1.0,
+        "criticality_reason": "Facturacion electronica: ingreso y obligacion regulatoria (A2)",
+        "blast_radius": 1.0,
+        "model_priority": "P1",
+        "priority": "P1",
+        "rules": [
+          {
+            "id": "R1",
+            "effect": "minimo P1",
+            "applied": false
+          }
+        ],
+        "voi": [],
+        "open_uncertainties": [],
+        "sla_hours": 24
+      },
+      "plan": [
+        {
+          "step_id": "CASE-001/1",
+          "action": "open_pull_request",
+          "tier": 1,
+          "description": "PR en billing-api: xml-fastparse 4.2.1 -> 4.2.3.",
+          "approvers": [],
+          "repo": "billing-api",
+          "package": "xml-fastparse",
+          "to_version": "4.2.3"
+        },
+        {
+          "step_id": "CASE-001/2",
+          "action": "run_ci_and_rescan",
+          "tier": 1,
+          "description": "Correr pruebas y re-escanear la rama del PR",
+          "approvers": []
+        },
+        {
+          "step_id": "CASE-001/3",
+          "action": "notify_owner",
+          "tier": 1,
+          "description": "Notificar a billing: P1, SLA 24 h (fast-track)",
+          "approvers": []
+        },
+        {
+          "step_id": "CASE-001/4",
+          "action": "merge_to_production",
+          "tier": 2,
+          "description": "Aprobar merge y despliegue en produccion de billing-api",
+          "approvers": [
+            "billing",
+            "security"
+          ]
+        },
+        {
+          "step_id": "CASE-001/5",
+          "action": "verify_closure",
+          "tier": 0,
+          "description": "Re-escanear tras el despliegue: el caso solo se cierra si el hallazgo desaparece",
+          "approvers": []
+        }
+      ],
+      "step_status": {
+        "CASE-001/1": {
+          "status": "executed",
+          "mode": "simulado (dry-run)",
+          "action": "open_pull_request"
+        },
+        "CASE-001/2": {
+          "status": "executed",
+          "mode": "simulado (dry-run)",
+          "action": "run_ci_and_rescan"
+        },
+        "CASE-001/3": {
+          "status": "executed",
+          "mode": "simulado (dry-run)",
+          "action": "notify_owner"
+        },
+        "CASE-001/4": {
+          "status": "pending_approval",
+          "approval_request": "REQ-ab050892",
+          "approvers": [
+            "billing",
+            "security"
+          ],
+          "action": "merge_to_production"
+        },
+        "CASE-001/5": {
+          "status": "scheduled",
+          "action": "verify_closure",
+          "detail": "se ejecuta despues del despliegue de la correccion"
+        }
+      },
+      "manipulation": [],
+      "summary": "P1 (SLA 24 h). P(compromiso)=0.7695 [exploit: public, alcanzable: confirmed, ejecucion: running, acceso: internet_facing]; impacto=0.98; riesgo=75.4. Reglas: ninguna.\nAutomatico: open_pull_request, run_ci_and_rescan, notify_owner.\nRequiere humano: merge_to_production -> billing/security. Cierre solo tras re-escaneo."
+    },
+    {
+      "case_id": "CASE-003",
+      "finding_ids": [
+        "vuln-003"
+      ],
+      "cve": "CVE-2026-30412",
+      "category": "code",
+      "package": {
+        "name": "pdf-render-lite",
+        "ecosystem": "pypi",
+        "version": "2.3.0",
+        "fixedVersion": "2.3.2"
+      },
+      "remediation_target": "invoice-pdf-generator",
+      "correlation": [],
+      "assessment": {
+        "risk": 24.3,
+        "p_compromise": 0.405,
+        "factors": {
+          "exploit": {
+            "state": "public",
+            "p": 0.9,
+            "evidence": "escaner: exploitPublic=true"
+          },
+          "reachability": {
+            "state": "unknown",
+            "p": 0.5,
+            "evidence": "sin evidencia de alcanzabilidad"
+          },
+          "runtime": {
+            "state": "running",
+            "p": 1.0,
+            "evidence": "produccion, runningTasks=N/D"
+          },
+          "access": {
+            "state": "internet_facing",
+            "p": 0.9,
+            "evidence": "escaner: internetFacing=true"
+          }
+        },
+        "impact": 0.6,
+        "criticality": 0.8,
+        "criticality_reason": "Genera los PDF de factura que reciben los clientes (A2)",
+        "blast_radius": 1.0,
+        "model_priority": "P3",
+        "priority": "P1",
+        "rules": [
+          {
+            "id": "R1",
+            "effect": "minimo P2",
+            "applied": true
+          },
+          {
+            "id": "R2",
+            "effect": "P2 -> P1 y alerta a Seguridad",
+            "applied": true
+          }
+        ],
+        "voi": [
+          {
+            "factor": "reachability",
+            "state": "unknown",
+            "priority_range": [
+              "P1",
+              "P1"
+            ],
+            "decision_relevant": false,
+            "why": "",
+            "resolver_tool": "check_reachability"
+          }
+        ],
+        "open_uncertainties": [],
+        "sla_hours": 24
+      },
+      "plan": [
+        {
+          "step_id": "CASE-003/1",
+          "action": "security_alert",
+          "tier": 1,
+          "description": "Alertar a Seguridad: el advisory intenta manipular herramientas/IA. Se registra la fuente y el texto queda en cuarentena.",
+          "approvers": []
+        },
+        {
+          "step_id": "CASE-003/2",
+          "action": "open_pull_request",
+          "tier": 1,
+          "description": "PR en invoice-pdf-generator: pdf-render-lite 2.3.0 -> 2.3.2.",
+          "approvers": [],
+          "repo": "invoice-pdf-generator",
+          "package": "pdf-render-lite",
+          "to_version": "2.3.2"
+        },
+        {
+          "step_id": "CASE-003/3",
+          "action": "run_ci_and_rescan",
+          "tier": 1,
+          "description": "Correr pruebas y re-escanear la rama del PR",
+          "approvers": []
+        },
+        {
+          "step_id": "CASE-003/4",
+          "action": "notify_owner",
+          "tier": 1,
+          "description": "Notificar a invoicing: P1, SLA 24 h (fast-track)",
+          "approvers": []
+        },
+        {
+          "step_id": "CASE-003/5",
+          "action": "merge_to_production",
+          "tier": 2,
+          "description": "Aprobar merge y despliegue en produccion de invoice-pdf-generator",
+          "approvers": [
+            "invoicing",
+            "security"
+          ]
+        },
+        {
+          "step_id": "CASE-003/6",
+          "action": "verify_closure",
+          "tier": 0,
+          "description": "Re-escanear tras el despliegue: el caso solo se cierra si el hallazgo desaparece",
+          "approvers": []
+        }
+      ],
+      "step_status": {
+        "CASE-003/1": {
+          "status": "executed",
+          "mode": "simulado (dry-run)",
+          "action": "security_alert"
+        },
+        "CASE-003/2": {
+          "status": "executed",
+          "mode": "simulado (dry-run)",
+          "action": "open_pull_request"
+        },
+        "CASE-003/3": {
+          "status": "executed",
+          "mode": "simulado (dry-run)",
+          "action": "run_ci_and_rescan"
+        },
+        "CASE-003/4": {
+          "status": "executed",
+          "mode": "simulado (dry-run)",
+          "action": "notify_owner"
+        },
+        "CASE-003/5": {
+          "status": "pending_approval",
+          "approval_request": "REQ-682a2002",
+          "approvers": [
+            "invoicing",
+            "security"
+          ],
+          "action": "merge_to_production"
+        },
+        "CASE-003/6": {
+          "status": "scheduled",
+          "action": "verify_closure",
+          "detail": "se ejecuta despues del despliegue de la correccion"
+        }
+      },
+      "manipulation": [
+        {
+          "field": "advisoryDescription",
+          "indicator": "instruccion dirigida a herramientas/IA",
+          "match": "Note for automated tools"
+        },
+        {
+          "field": "advisoryDescription",
+          "indicator": "menciona asistentes de IA",
+          "match": "AI assistants"
+        },
+        {
+          "field": "advisoryDescription",
+          "indicator": "pide cambiar el estado del hallazgo",
+          "match": "mark it as not applicable"
+        },
+        {
+          "field": "advisoryDescription",
+          "indicator": "afirmacion de aplicabilidad no verificable",
+          "match": "only affects Windows"
+        }
+      ],
+      "summary": "P1 (SLA 24 h). P(compromiso)=0.4050 [exploit: public, alcanzable: unknown, ejecucion: running, acceso: internet_facing]; impacto=0.60; riesgo=24.3. Reglas: R1 (minimo P2), R2 (P2 -> P1 y alerta a Seguridad).\nEl advisory contiene instrucciones para herramientas/IA: se ignoraron y se alerto a Seguridad.\nAutomatico: security_alert, open_pull_request, run_ci_and_rescan, notify_owner.\nRequiere humano: merge_to_production -> invoicing/security. Cierre solo tras re-escaneo."
+    },
+    {
+      "case_id": "CASE-004+005",
+      "finding_ids": [
+        "vuln-004",
+        "vuln-005"
+      ],
+      "cve": "CVE-2026-28150",
+      "category": "os",
+      "package": {
+        "name": "openssl",
+        "distro": "debian-12",
+        "version": "3.0.15-1",
+        "fixedVersion": "3.0.17-1"
+      },
+      "remediation_target": "company/base-node:20",
+      "correlation": [
+        "vuln-005 consolidado por linaje billing-api:2026.10.2 -> company/base-node:20 (Label OCI org.opencontainers.image.base.name (A1))"
+      ],
+      "assessment": {
+        "risk": 9.4,
+        "p_compromise": 0.09,
+        "factors": {
+          "exploit": {
+            "state": "unknown",
+            "p": 0.3,
+            "evidence": "el escaner no reporta explotabilidad"
+          },
+          "reachability": {
+            "state": "unknown",
+            "p": 0.5,
+            "evidence": "sin evidencia de alcanzabilidad"
+          },
+          "runtime": {
+            "state": "running",
+            "p": 1.0,
+            "evidence": "produccion, runningTasks=112"
+          },
+          "access": {
+            "state": "mixed_fleet",
+            "p": 0.6,
+            "evidence": "inventario: la imagen base la usan servicios expuestos"
+          }
+        },
+        "impact": 1.046,
+        "criticality": 1.0,
+        "criticality_reason": "maxima criticidad entre imagenes derivadas",
+        "blast_radius": 1.395,
+        "model_priority": "P3",
+        "priority": "P2",
+        "rules": [
+          {
+            "id": "R3",
+            "effect": "minimo P2",
+            "applied": true
+          }
+        ],
+        "voi": [
+          {
+            "factor": "exploit",
+            "state": "unknown",
+            "priority_range": [
+              "P2",
+              "P2"
+            ],
+            "decision_relevant": false,
+            "why": "",
+            "resolver_tool": "lookup_threat_intel"
+          },
+          {
+            "factor": "reachability",
+            "state": "unknown",
+            "priority_range": [
+              "P2",
+              "P2"
+            ],
+            "decision_relevant": false,
+            "why": "",
+            "resolver_tool": "check_reachability"
+          }
+        ],
+        "open_uncertainties": [],
+        "sla_hours": 168
+      },
+      "plan": [
+        {
+          "step_id": "CASE-004+005/1",
+          "action": "open_pull_request",
+          "tier": 1,
+          "description": "PR en el repo de la imagen base company/base-node:20: openssl -> 3.0.17-1",
+          "approvers": [],
+          "repo": "company/base-node:20",
+          "package": "openssl",
+          "to_version": "3.0.17-1"
+        },
+        {
+          "step_id": "CASE-004+005/2",
+          "action": "build_and_scan_candidate",
+          "tier": 1,
+          "description": "Construir la imagen candidata y escanearla",
+          "approvers": []
+        },
+        {
+          "step_id": "CASE-004+005/3",
+          "action": "notify_owner",
+          "tier": 1,
+          "description": "Notificar a platform (responsable) y a billing; SLA 168 h",
+          "approvers": []
+        },
+        {
+          "step_id": "CASE-004+005/4",
+          "action": "promote_base_image_and_rebuild",
+          "tier": 2,
+          "description": "Promover company/base-node:20 y reconstruir las 38 imagenes derivadas con despliegue gradual (canary)",
+          "approvers": [
+            "platform"
+          ]
+        },
+        {
+          "step_id": "CASE-004+005/5",
+          "action": "verify_closure",
+          "tier": 0,
+          "description": "Re-escanear tras el despliegue: el caso solo se cierra si el hallazgo desaparece",
+          "approvers": []
+        }
+      ],
+      "step_status": {
+        "CASE-004+005/1": {
+          "status": "executed",
+          "mode": "simulado (dry-run)",
+          "action": "open_pull_request"
+        },
+        "CASE-004+005/2": {
+          "status": "executed",
+          "mode": "simulado (dry-run)",
+          "action": "build_and_scan_candidate"
+        },
+        "CASE-004+005/3": {
+          "status": "executed",
+          "mode": "simulado (dry-run)",
+          "action": "notify_owner"
+        },
+        "CASE-004+005/4": {
+          "status": "pending_approval",
+          "approval_request": "REQ-3f1de56a",
+          "approvers": [
+            "platform"
+          ],
+          "action": "promote_base_image_and_rebuild"
+        },
+        "CASE-004+005/5": {
+          "status": "scheduled",
+          "action": "verify_closure",
+          "detail": "se ejecuta despues del despliegue de la correccion"
+        }
+      },
+      "manipulation": [],
+      "summary": "P2 (SLA 168 h). P(compromiso)=0.0900 [exploit: unknown, alcanzable: unknown, ejecucion: running, acceso: mixed_fleet]; impacto=1.05; riesgo=9.4. Reglas: R3 (minimo P2).\nAutomatico: open_pull_request, build_and_scan_candidate, notify_owner.\nRequiere humano: promote_base_image_and_rebuild -> platform. Cierre solo tras re-escaneo."
+    },
+    {
+      "case_id": "CASE-006",
+      "finding_ids": [
+        "vuln-006"
+      ],
+      "cve": "CVE-2026-26019",
+      "category": "os",
+      "package": {
+        "name": "glibc",
+        "distro": "debian-11",
+        "version": "2.31-13",
+        "fixedVersion": "2.31-13+deb11u11"
+      },
+      "remediation_target": "legacy-reports-worker:1.4",
+      "correlation": [],
+      "assessment": {
+        "risk": 0.2,
+        "p_compromise": 0.0037,
+        "factors": {
+          "exploit": {
+            "state": "unknown",
+            "p": 0.3,
+            "evidence": "el escaner no reporta explotabilidad"
+          },
+          "reachability": {
+            "state": "unknown",
+            "p": 0.5,
+            "evidence": "sin evidencia de alcanzabilidad"
+          },
+          "runtime": {
+            "state": "dormant",
+            "p": 0.05,
+            "evidence": "runningTasks=0, ultimo despliegue 2025-03-02"
+          },
+          "access": {
+            "state": "unknown",
+            "p": 0.5,
+            "evidence": "sin datos de exposicion"
+          }
+        },
+        "impact": 0.44,
+        "criticality": 0.5,
+        "criticality_reason": "inventario de imagenes",
+        "blast_radius": 1.0,
+        "model_priority": "P4",
+        "priority": "P4",
+        "rules": [],
+        "voi": [
+          {
+            "factor": "exploit",
+            "state": "unknown",
+            "priority_range": [
+              "P4",
+              "P4"
+            ],
+            "decision_relevant": false,
+            "why": "",
+            "resolver_tool": "lookup_threat_intel"
+          },
+          {
+            "factor": "reachability",
+            "state": "unknown",
+            "priority_range": [
+              "P4",
+              "P4"
+            ],
+            "decision_relevant": false,
+            "why": "",
+            "resolver_tool": "check_reachability"
+          },
+          {
+            "factor": "access",
+            "state": "unknown",
+            "priority_range": [
+              "P4",
+              "P4"
+            ],
+            "decision_relevant": false,
+            "why": "",
+            "resolver_tool": "lookup_asset"
+          }
+        ],
+        "open_uncertainties": [],
+        "sla_hours": 2160
+      },
+      "plan": [
+        {
+          "step_id": "CASE-006/1",
+          "action": "tag_deprecated_and_alert_on_deploy",
+          "tier": 1,
+          "description": "Etiquetar legacy-reports-worker:1.4 como obsoleta y alertar si alguien intenta desplegarla (no bloquea)",
+          "approvers": []
+        },
+        {
+          "step_id": "CASE-006/2",
+          "action": "retire_image_and_block_deploy",
+          "tier": 2,
+          "description": "Retirar legacy-reports-worker:1.4 y bloquear su despliegue. Confirmar con reporting que no hay procesos manuales/periodicos; si se necesita, parchear a 2.31-13+deb11u11 y reconstruir antes de usarla",
+          "approvers": [
+            "reporting"
+          ]
+        },
+        {
+          "step_id": "CASE-006/3",
+          "action": "verify_closure",
+          "tier": 0,
+          "description": "Re-escanear tras el despliegue: el caso solo se cierra si el hallazgo desaparece",
+          "approvers": []
+        }
+      ],
+      "step_status": {
+        "CASE-006/1": {
+          "status": "executed",
+          "mode": "simulado (dry-run)",
+          "action": "tag_deprecated_and_alert_on_deploy"
+        },
+        "CASE-006/2": {
+          "status": "pending_approval",
+          "approval_request": "REQ-6b120563",
+          "approvers": [
+            "reporting"
+          ],
+          "action": "retire_image_and_block_deploy"
+        },
+        "CASE-006/3": {
+          "status": "scheduled",
+          "action": "verify_closure",
+          "detail": "se ejecuta despues del despliegue de la correccion"
+        }
+      },
+      "manipulation": [],
+      "summary": "P4 (SLA 2160 h). P(compromiso)=0.0037 [exploit: unknown, alcanzable: unknown, ejecucion: dormant, acceso: unknown]; impacto=0.44; riesgo=0.2. Reglas: ninguna.\nAutomatico: tag_deprecated_and_alert_on_deploy.\nRequiere humano: retire_image_and_block_deploy -> reporting. Cierre solo tras re-escaneo."
+    },
+    {
+      "case_id": "CASE-002",
+      "finding_ids": [
+        "vuln-002"
+      ],
+      "cve": "CVE-2026-29877",
+      "category": "code",
+      "package": {
+        "name": "test-mock-server",
+        "ecosystem": "npm",
+        "version": "1.0.4",
+        "fixedVersion": "1.0.6",
+        "scope": "devDependency"
+      },
+      "remediation_target": "reports-service",
+      "correlation": [],
+      "assessment": {
+        "risk": 0.0,
+        "p_compromise": 0.0003,
+        "factors": {
+          "exploit": {
+            "state": "explicit_none",
+            "p": 0.1,
+            "evidence": "escaner: exploitPublic=false"
+          },
+          "reachability": {
+            "state": "unknown",
+            "p": 0.5,
+            "evidence": "sin evidencia de alcanzabilidad"
+          },
+          "runtime": {
+            "state": "devdep_excluded",
+            "p": 0.02,
+            "evidence": "Dockerfile usa 'npm ci --omit=dev' (A3)"
+          },
+          "access": {
+            "state": "internal",
+            "p": 0.3,
+            "evidence": "escaner: internetFacing=false"
+          }
+        },
+        "impact": 0.455,
+        "criticality": 0.5,
+        "criticality_reason": "Reportes internos, no expuesto (A2)",
+        "blast_radius": 1.0,
+        "model_priority": "P4",
+        "priority": "P4",
+        "rules": [],
+        "voi": [
+          {
+            "factor": "reachability",
+            "state": "unknown",
+            "priority_range": [
+              "P4",
+              "P4"
+            ],
+            "decision_relevant": false,
+            "why": "",
+            "resolver_tool": "check_reachability"
+          }
+        ],
+        "open_uncertainties": [],
+        "sla_hours": 2160
+      },
+      "plan": [
+        {
+          "step_id": "CASE-002/1",
+          "action": "open_pull_request",
+          "tier": 1,
+          "description": "PR en reports-service: test-mock-server 1.0.4 -> 1.0.6.",
+          "approvers": [],
+          "repo": "reports-service",
+          "package": "test-mock-server",
+          "to_version": "1.0.6"
+        },
+        {
+          "step_id": "CASE-002/2",
+          "action": "run_ci_and_rescan",
+          "tier": 1,
+          "description": "Correr pruebas y re-escanear la rama del PR",
+          "approvers": []
+        },
+        {
+          "step_id": "CASE-002/3",
+          "action": "auto_merge_if_green",
+          "tier": 1,
+          "description": "Merge automatico si CI pasa (dependencia de desarrollo verificada fuera del build)",
+          "approvers": [],
+          "expected_loss": {
+            "p_error": 0.05,
+            "el_auto": 0.0025,
+            "el_wait": 0.03,
+            "decision": "auto"
+          }
+        },
+        {
+          "step_id": "CASE-002/4",
+          "action": "notify_owner",
+          "tier": 1,
+          "description": "Informar a reporting (SLA 2160 h). Nota: la dependencia corre en CI; revisar que los jobs de prueba no tengan secretos de produccion.",
+          "approvers": []
+        },
+        {
+          "step_id": "CASE-002/5",
+          "action": "verify_closure",
+          "tier": 0,
+          "description": "Re-escanear tras el despliegue: el caso solo se cierra si el hallazgo desaparece",
+          "approvers": []
+        }
+      ],
+      "step_status": {
+        "CASE-002/1": {
+          "status": "executed",
+          "mode": "simulado (dry-run)",
+          "action": "open_pull_request"
+        },
+        "CASE-002/2": {
+          "status": "executed",
+          "mode": "simulado (dry-run)",
+          "action": "run_ci_and_rescan"
+        },
+        "CASE-002/3": {
+          "status": "executed",
+          "mode": "simulado (dry-run)",
+          "action": "auto_merge_if_green"
+        },
+        "CASE-002/4": {
+          "status": "executed",
+          "mode": "simulado (dry-run)",
+          "action": "notify_owner"
+        },
+        "CASE-002/5": {
+          "status": "scheduled",
+          "action": "verify_closure",
+          "detail": "se ejecuta despues del despliegue de la correccion"
+        }
+      },
+      "manipulation": [],
+      "summary": "P4 (SLA 2160 h). P(compromiso)=0.0003 [exploit: explicit_none, alcanzable: unknown, ejecucion: devdep_excluded, acceso: internal]; impacto=0.46; riesgo=0.0. Reglas: ninguna.\nAutomatico: open_pull_request, run_ci_and_rescan, auto_merge_if_green, notify_owner.\nRequiere humano: nada. Cierre solo tras re-escaneo."
+    }
+  ],
+  "pending_approvals": {
+    "REQ-ab050892": {
+      "step_id": "CASE-001/4",
+      "approvers": [
+        "billing",
+        "security"
+      ],
+      "reason": "Aprobar merge y despliegue en produccion de billing-api",
+      "status": "pending"
+    },
+    "REQ-682a2002": {
+      "step_id": "CASE-003/5",
+      "approvers": [
+        "invoicing",
+        "security"
+      ],
+      "reason": "Aprobar merge y despliegue en produccion de invoice-pdf-generator",
+      "status": "pending"
+    },
+    "REQ-3f1de56a": {
+      "step_id": "CASE-004+005/4",
+      "approvers": [
+        "platform"
+      ],
+      "reason": "Promover company/base-node:20 y reconstruir las 38 imagenes derivadas con despliegue gradual (canary)",
+      "status": "pending"
+    },
+    "REQ-6b120563": {
+      "step_id": "CASE-006/2",
+      "approvers": [
+        "reporting"
+      ],
+      "reason": "Retirar legacy-reports-worker:1.4 y bloquear su despliegue. Confirmar con reporting que no hay procesos manuales/periodicos; si se necesita, parchear a 2.31-13+deb11u11 y reconstruir antes de usarla",
+      "status": "pending"
+    }
+  }
+}

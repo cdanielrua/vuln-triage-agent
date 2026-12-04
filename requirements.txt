@@ -1,0 +1,4 @@
+pyyaml>=6
+pytest>=7
+anthropic>=0.40   # solo para --agent claude
+mcp>=1.9          # solo para el servidor MCP

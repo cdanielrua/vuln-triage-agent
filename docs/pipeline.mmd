@@ -1,0 +1,58 @@
+flowchart TB
+    S["1 · Detección (Amazon Inspector → Security Hub)<br/>código: SAST + SCA en GitHub · contenedores: ECR · hosts: EC2"]
+    S --> N["2 · Normalizar: esquema común + calidad de datos"]
+    N --> Q{"¿Texto externo con<br/>instrucciones para IA?"}
+    Q -- "sí" --> QA["Cuarentena + alerta a Seguridad<br/>R2: sube un nivel, nada se cierra sin humano"]
+    Q -- "no" --> C
+    QA --> C["3 · Correlacionar: CVE + paquete + distro + linaje de imagen"]
+    C --> C2{"¿Linaje<br/>confirmado?"}
+    C2 -- "sí" --> C3["Un caso en la causa raíz (imagen base)"]
+    C2 -- "no" --> C4["Casos separados, enlazados<br/>como posible duplicado"]
+
+    subgraph AGB["4 · Agente de triage — Claude en Bedrock (la IA investiga y redacta, no decide)"]
+        AG["Lee el caso<br/>(texto externo envuelto como dato)"]
+        V{"¿Incertidumbre que cambie<br/>la decisión? (valor de la información)"}
+        T["Herramientas nivel 0: inventario · linaje ·<br/>build · alcanzabilidad · KEV/EPSS"]
+    end
+
+    subgraph POL["5 · Motor de políticas — determinista, YAML versionado"]
+        PE["P(compromiso) con red bayesiana<br/>× impacto (CVSS · criticidad · radio)"]
+        R["Reglas obligatorias R1–R4 (solo suben)"]
+        PR["Prioridad P1–P4 + SLA"]
+    end
+
+    C3 & C4 --> AG
+    AG --> V
+    V -- "sí" --> T
+    T --> V
+    V -- "no" --> PE
+    PE --> R --> PR
+    PR --> K{"¿Código o SO?"}
+
+    K -- "código" --> KC{"¿Dependencia o<br/>código propio?"}
+    KC -- "código propio (SAST)" --> SA1["Ticket + PR en BORRADOR del agente<br/>+ regla bloqueante en CI (nivel 1)"]
+    SA1 --> H0["👤 Revisión de código del dueño<br/>+ Seguridad (nivel 2)"]
+    KC -- "dependencia" --> CD1["PR automático + CI + re-escaneo (nivel 1)"]
+    CD1 --> CD2{"¿devDependency fuera del build,<br/>misma versión mayor y<br/>PE(auto) &lt; PE(espera)?"}
+    CD2 -- "sí" --> CD3["Auto-merge si CI pasa (nivel 1)"]
+    CD2 -- "no" --> H1["👤 Equipo dueño + Seguridad<br/>aprueban merge a producción (nivel 2)"]
+
+    K -- "SO" --> OS0{"¿Dónde y<br/>corre?"}
+    OS0 -- "imagen sin tareas" --> OS1["Etiquetar obsoleta + alerta<br/>si se despliega (nivel 1)"]
+    OS1 --> H2["👤 Dueño aprueba retirar<br/>y bloquear despliegue (nivel 2)"]
+    OS0 -- "imagen en uso" --> OS2["PR en la imagen base + build<br/>+ escaneo de la candidata (nivel 1)"]
+    OS2 --> H3["👤 Plataforma aprueba promover y<br/>reconstruir derivadas en canary (nivel 2)"]
+    OS0 -- "kernel de hosts ECS" --> OS3["AMI nueva en el launch<br/>template, Terraform (nivel 1)"]
+    OS3 --> H4["👤 Plataforma aprueba instance<br/>refresh con drenado (nivel 2)"]
+
+    CD3 & H0 & H1 & H2 & H3 & H4 --> VER{"6 · Re-escaneo:<br/>¿desapareció?"}
+    VER -- "no" --> PR
+    VER -- "sí" --> CL["Cerrar caso"]
+    CL --> AU[("Auditoría encadenada por hash<br/>evidencia ISO 27001 · métricas MTTR/SLA<br/>decisiones humanas → reglas nuevas")]
+
+    classDef human fill:#fde8e8,stroke:#c0392b,color:#000
+    classDef guard fill:#fff4d6,stroke:#b9770e,color:#000
+    classDef auto fill:#e6f4ea,stroke:#1e8449,color:#000
+    class H0,H1,H2,H3,H4 human
+    class QA,R,C4 guard
+    class CD1,CD3,OS1,OS2,OS3,SA1,T auto

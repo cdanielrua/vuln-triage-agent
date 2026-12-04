@@ -1,0 +1,75 @@
+# Politica de triage de vulnerabilidades.
+# Toda decision queda registrada con esta version. Cambiarla = PR con revision de Seguridad.
+version: "2026.12.01-1"
+
+# --- 1. Modelo probabilistico (red bayesiana con factores condicionalmente independientes) ---
+# P(compromiso | evidencia) = P(exploit) * P(alcanzable) * P(en ejecucion) * P(acceso del atacante)
+# Valores = priors de experto. En produccion se calibran con historico de incidentes y EPSS real.
+# "unknown" NO es "false": se usa el prior y se marca como incertidumbre.
+probability_model:
+  exploit:
+    kev: 0.97            # Esta en CISA KEV: explotacion activa confirmada
+    public: 0.90         # Exploit publico disponible
+    known_weakness: 0.70  # Codigo propio con clase de debilidad conocida (CWE): la tecnica es publica
+    explicit_none: 0.10  # El escaner afirma que no hay exploit conocido
+    unknown: 0.30        # Sin dato: prior conservador
+  reachability:
+    confirmed: 0.95      # La funcion vulnerable se invoca desde codigo propio
+    unknown: 0.50
+    not_reachable: 0.05
+  runtime:
+    running: 1.00        # Corre en produccion
+    devdep_excluded: 0.02  # Dependencia de desarrollo verificada fuera del build
+    devdep_unverified: 0.25
+    dormant: 0.05        # Imagen sin tareas (puede volver a desplegarse)
+    unknown: 0.70
+  access:
+    internet_facing: 0.90
+    mixed_fleet: 0.60    # Imagen base usada por servicios expuestos e internos
+    internal: 0.30       # Requiere acceso interno o movimiento lateral
+    unknown: 0.50
+
+impact:
+  default_criticality: 0.5
+  # Radio de impacto: 1 + log10(imagenes)/4, con tope
+  blast_radius_cap: 1.5
+
+# --- 2. Prioridad a partir del riesgo (0-100) ---
+priority_thresholds:   # riesgo >= umbral
+  P1: 55
+  P2: 25
+  P3: 8
+sla_hours:
+  P1: 24
+  P2: 168     # 7 dias
+  P3: 720     # 30 dias
+  P4: 2160    # 90 dias
+
+# --- 3. Reglas obligatorias: estan POR ENCIMA del modelo. Solo suben prioridad, nunca la bajan. ---
+mandatory_rules:
+  - id: R1
+    name: explotable_expuesto_produccion
+    description: Exploit publico, KEV o debilidad conocida en codigo propio + produccion + expuesto a internet => minimo P2; si ademas es alcanzable => P1
+  - id: R2
+    name: intento_de_manipulacion
+    description: Texto externo con instrucciones para herramientas o IA => sube un nivel, alerta a Seguridad, nada se cierra sin humano
+  - id: R3
+    name: componente_compartido
+    description: Componente compartido en produccion (imagen base o kernel de un cluster) con >= 10 imagenes/instancias y correccion disponible => minimo P2
+  - id: R4
+    name: cierre_solo_humano
+    description: Marcar 'no aplica', aceptar el riesgo o cerrar sin verificacion requieren aprobacion humana
+
+rule_params:
+  broad_base_image_min_images: 10
+
+# --- 4. Limite de automatizacion ---
+# Niveles de herramienta: 0 = leer, 1 = cambios reversibles de bajo impacto, 2 = privilegiado (humano)
+# Dentro del nivel 1, la accion automatica se compara contra esperar a un humano (perdida esperada).
+automation:
+  base_error_probability: 0.05
+  error_probability_per_unknown: 0.15   # cada incertidumbre relevante sin resolver
+  human_latency_factor: 0.5             # fraccion del riesgo que se materializa mientras se espera
+  human_effort_cost: 0.03
+  action_error_cost:
+    auto_merge_dev_dependency: 0.05     # Peor caso: se rompe CI y se revierte

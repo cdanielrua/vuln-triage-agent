@@ -1,0 +1,11 @@
+Monte Carlo: n=5000, Beta(k=6.0) sobre priors, criticidad +-30 %
+
+Caso          Base       P1     P2     P3     P4   Estable   Solo modelo (sin reglas)
+CASE-001      P1     100.0%   0.0%   0.0%   0.0%   100.0%   P1 en 82.0%
+CASE-003      P1     100.0%   0.0%   0.0%   0.0%   100.0%   P3 en 50.4%
+CASE-004+005  P2       0.0% 100.0%   0.0%   0.0%   100.0%   P3 en 38.9%
+CASE-002      P4       0.0%   0.0%   0.0% 100.0%   100.0%   P4 en 100.0%
+CASE-006      P4       0.0%   0.0%   0.0% 100.0%   100.0%   P4 en 100.0%
+
+Lectura: donde el modelo por si solo es inestable, las reglas obligatorias fijan la decision.
+001 y 003 son los dos primeros en el 100.0% de las simulaciones
