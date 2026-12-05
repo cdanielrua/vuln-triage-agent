@@ -34,14 +34,14 @@ Usé IA igual que en el trabajo: varios asistentes en paralelo para el diseño, 
 | Monte Carlo, versión 1 | Mostraba 100 % de estabilidad, lo que podía parecer un modelo sin incertidumbre | Agregar la estabilidad del modelo **sin reglas**: así se ve que el modelo fluctúa en 003 y 004+005 y que son las reglas las que fijan la decisión |
 | Primera versión sin hallazgos SAST | Un hallazgo de código propio sin `package` ni `cvss` producía un PR "a None" | Normalizar por CWE + ubicación, usar la severidad del escáner y un plan propio: PR en borrador y revisión humana, nunca auto-merge |
 | Corrida con Claude real | Falló con un error 400: el código no reenviaba intactos los bloques de razonamiento (*thinking*) del modelo, porque `ClaudeAgent._to_dict` descartaba su texto y su firma | `ClaudeAgent.run` reenvía al historial los bloques originales de la respuesta; `_to_dict` queda solo para la transcripción |
-| Plazo de entrega | Al principio calculé que vencía el jueves 4 de diciembre; el 4 de diciembre de 2026 es viernes | Corregido |
+
 
 ## Prompts principales (resumidos)
 
 - "Revisa el PDF del reto y dime qué evalúa cada una de las 6 vulnerabilidades de ejemplo."
 - "Revisa estas dos propuestas [A y B] contra el PDF; ejecuta el código de B y dime qué adoptar y qué no."
-- "Analicemos la oferta del cargo junto con el reto para maximizar el éxito."
-- "¿Podemos meterle algo de lo que nos han enseñado en la materia de decisiones autónomas bajo incertidumbre?"
+- "Analicemos la viabilidad de implementar las herramientas como MCP y API de claude contrastado con los requisitos para maximizar el éxito."
+- "Analicemos la posibilidad de integrar cadenas de marcov estados ocultos y tecnicas aprendidas en la materia de decisiones autónomas bajo incertidumbre sin entrar en conflictos con el motor de determinista y las politicas "
 - "Construye el motor con la red bayesiana y la regla de decisión integradas, el agente con Claude, el modo offline y las pruebas."
 
 ## Cómo verifiqué
