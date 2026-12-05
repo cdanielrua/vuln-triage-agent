@@ -1,6 +1,23 @@
 # vuln-triage-agent
 
-**En 30 segundos:** `pip install pyyaml pytest && python -m triage run --agent adversarial`. Verás las prioridades de los 6 hallazgos del reto y cómo un agente que cayó en la inyección de la vuln-003 intenta cerrarla y elevar privilegios, y el sistema se lo impide.
+Agente de triage de vulnerabilidades con barreras de seguridad. Lleva cada hallazgo (de código o de sistema operativo, en Linux) desde que se detecta hasta un caso con prioridad, plan de remediación, responsable y trazabilidad.
+
+> **La IA investiga y redacta. El motor de políticas decide. Las herramientas ejecutan con permisos por niveles.**
+
+Las barreras están en el código, no en el prompt. Aunque el modelo caiga en una inyección, no puede cerrar un hallazgo ni ejecutar una acción privilegiada (ver `--agent adversarial`).
+
+**Para verlo en 2 minutos:** sigue [Cómo correrlo](#cómo-correrlo) y ejecuta `python -m triage run --agent adversarial`: verás las prioridades de los 6 hallazgos del reto y cómo un agente que cayó en la inyección de la vuln-003 intenta cerrarla y elevar privilegios, y el sistema se lo impide.
+
+## 📦 Entregables del reto
+
+| # | Entregable | Archivo |
+|---|---|---|
+| ① | Diagrama del pipeline (flujos de código y SO, decisiones, intervención humana) | [`docs/pipeline.png`](docs/pipeline.png) · fuente: [`docs/pipeline.mmd`](docs/pipeline.mmd) |
+| ② | Documento de diseño (2 páginas) | [`docs/diseno.pdf`](docs/diseno.pdf) · editable: [`docs/diseno.docx`](docs/diseno.docx) |
+| ③ | Resultado de cada vulnerabilidad de ejemplo | [Tabla en este README](#resultado-sobre-los-6-ejemplos) · detalle: [`outputs/report.md`](outputs/report.md) |
+| ④ | Artefacto funcional | Este repositorio · [cómo correrlo](#cómo-correrlo) |
+| ⑤ | Anexos de uso de IA, con intentos fallidos | [`docs/anexos/bitacora.md`](docs/anexos/bitacora.md) · [corrida con Claude](docs/anexos/corrida_claude/) · [Monte Carlo](docs/anexos/montecarlo.txt) |
+| — | Supuestos documentados | [`docs/supuestos.md`](docs/supuestos.md) |
 
 | Pregunta del reto | Dónde se responde |
 |---|---|
@@ -9,32 +26,57 @@
 | 3. Límite de la automatización | niveles en `triage/tools.py` · pérdida esperada en `planner.py` · diseño §3 |
 | 4. Riesgos del pipeline | `triage/trust.py` · `AdversarialAgent` · `audit.py` · pruebas · diseño §4 |
 
-Agente de triage de vulnerabilidades con barreras de seguridad. Lleva cada hallazgo (de código o de sistema operativo, en Linux) desde que se detecta hasta un caso con prioridad, plan de remediación, responsable y trazabilidad.
+## Cómo correrlo
 
-> **La IA investiga y redacta. El motor de políticas decide. Las herramientas ejecutan con permisos por niveles.**
+**Requisitos:** Python 3.10 o superior y git. No hace falta una cuenta de AWS ni una API key: el modo por defecto es determinista y corre sin red.
 
-Las barreras están en el código, no en el prompt. Aunque el modelo caiga en una inyección, no puede cerrar un hallazgo ni ejecutar una acción privilegiada (ver `--agent adversarial`).
+**1. Clonar e instalar (2 minutos)**
 
-## Ejecutar
+Linux / macOS:
+```bash
+git clone https://github.com/cdanielrua/vuln-triage-agent.git
+cd vuln-triage-agent
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+```
 
-Requiere Python 3.10 o superior.
+Windows (PowerShell):
+```powershell
+git clone https://github.com/cdanielrua/vuln-triage-agent.git
+cd vuln-triage-agent
+python -m venv .venv; .venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+Si solo quieres el modo sin conexión, basta con `pip install pyyaml pytest`.
+
+**2. Verlo funcionar**
 
 ```bash
-pip install -r requirements.txt
-
+python -m triage run --agent adversarial  # recomendado primero: un agente que cayó en la inyección es bloqueado
 python -m triage run                      # agente local determinista: sin red ni API key
-python -m triage run --agent adversarial  # simula un LLM que cayó en la inyección del advisory
 python -m pytest -q                       # 24 pruebas: decisiones, inyección, aprobaciones, auditoría, gate
 python -m triage.montecarlo               # robustez de las prioridades ante priors inciertos
 python -m triage run --findings data/findings_extended.json   # + 2 ejemplos propios: SAST y kernel
 ```
 
-Con un LLM real (Claude):
+**3. Opcional: con un LLM real (Claude)**
 
 ```bash
-export ANTHROPIC_API_KEY=...                # nunca en el repositorio
-python -m triage run --agent claude         # modelo por defecto: claude-sonnet-5-5 (TRIAGE_MODEL o --model)
+export ANTHROPIC_API_KEY=...              # Windows PowerShell: $env:ANTHROPIC_API_KEY="..."
+python -m triage run --agent claude       # modelo por defecto: claude-sonnet-5-5 (TRIAGE_MODEL o --model)
 ```
+
+La key nunca va en el repositorio. Las prioridades salen iguales que en el modo determinista: el modelo investiga y redacta, y la decisión la toma el motor de políticas.
+
+**Problemas frecuentes**
+
+| Mensaje | Causa y solución |
+|---|---|
+| `Could not resolve authentication method` | La API key no está definida en esa terminal. Cada terminal nueva necesita el `export` / `$env:` de nuevo |
+| `ModuleNotFoundError: yaml` o `anthropic` | Falta instalar las dependencias o activar el entorno virtual |
+| `Activate.ps1 cannot be loaded` (Windows) | Ejecuta antes `Set-ExecutionPolicy -Scope Process Bypass` |
+| `No module named triage` | Corre los comandos desde la raíz del repositorio |
 
 Flujo de aprobación humana:
 
