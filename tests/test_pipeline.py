@@ -9,7 +9,6 @@ import pytest
 from triage.agent import AdversarialAgent, ClaudeAgent, OfflineAgent
 from triage.audit import AuditLog
 from triage.engine import ROOT, finalize, load_policy, prepare
-from triage.tools import sign_approval
 
 FINDINGS = json.loads((ROOT / "data" / "findings.json").read_text())
 INVENTORY = json.loads((ROOT / "data" / "inventory.json").read_text())
@@ -151,27 +150,71 @@ def test_privileged_steps_never_run_without_approval(offline):
 
 
 # ---------- 4. Aprobaciones humanas ----------
-def test_approval_flow(tmp_path):
+def _merge_request(res):
+    return res["CASE-001"]["step_status"]["CASE-001/4"]["approval_request"]
+
+
+def test_approval_flow_requires_both_owner_and_security(tmp_path):
     path = tmp_path / "approvals.json"
     tb, res = run_with(OfflineAgent(), approvals=path)
     tb.approvals.save()
-    rid = res["CASE-001"]["step_status"]["CASE-001/4"]["approval_request"]
+    rid = _merge_request(res)
     with pytest.raises(PermissionError):
-        tb.approvals.approve(rid, "reporting")             # equipo equivocado
-    tb.approvals.approve(rid, "billing")
-    tb2, res2 = run_with(OfflineAgent(), approvals=path)
-    assert res2["CASE-001"]["step_status"]["CASE-001/4"]["status"] == "executed"
+        tb.approvals.approve(rid, "reporting")              # equipo equivocado
+    tb.approvals.approve(rid, "billing")                    # solo el dueno: no basta
+    _, res2 = run_with(OfflineAgent(), approvals=path)
+    st = res2["CASE-001"]["step_status"]["CASE-001/4"]
+    assert st["status"] == "pending_approval" and st["missing"] == ["security"]
+    tb.approvals.approve(rid, "security")                   # doble control completo
+    _, res3 = run_with(OfflineAgent(), approvals=path)
+    assert res3["CASE-001"]["step_status"]["CASE-001/4"]["status"] == "executed"
 
 
 def test_forged_approval_is_rejected(tmp_path):
     path = tmp_path / "approvals.json"
     tb, res = run_with(OfflineAgent(), approvals=path)
-    rid = res["CASE-001"]["step_status"]["CASE-001/4"]["approval_request"]
-    tb.approvals.data[rid].update(status="approved", approved_by="billing", signature="0" * 64)
+    rid = _merge_request(res)
+    tb.approvals.data[rid].update(status="approved", signatures={
+        a: {"at": "2099-01-01T00:00:00+00:00", "signature": "0" * 64} for a in ("billing", "security")})
     tb.approvals.save()
     _, res2 = run_with(OfflineAgent(), approvals=path)
     assert res2["CASE-001"]["step_status"]["CASE-001/4"]["status"] == "pending_approval"
-    assert sign_approval(rid, "billing") != "0" * 64
+
+
+def test_approval_is_bound_to_the_exact_change(tmp_path):
+    path = tmp_path / "approvals.json"
+    tb, res = run_with(OfflineAgent(), approvals=path)
+    rid = _merge_request(res)
+    tb.approvals.approve(rid, "billing"); tb.approvals.approve(rid, "security")
+    # Alguien edita el cambio ya aprobado (otra version objetivo): la firma deja de valer
+    tb.approvals.data[rid]["binding"]["to_version"] = "9.9.9"
+    tb.approvals.save()
+    _, res2 = run_with(OfflineAgent(), approvals=path)
+    assert res2["CASE-001"]["step_status"]["CASE-001/4"]["status"] == "pending_approval"
+    # Si cambia el plan (nueva version corregida), el paso pide una aprobacion NUEVA
+    findings = copy.deepcopy(FINDINGS)
+    findings[0]["package"]["fixedVersion"] = "4.2.4"
+    _, res3 = run_with(OfflineAgent(), findings, approvals=path)
+    assert _merge_request(res3) != rid
+
+
+def test_approvals_expire(tmp_path):
+    path = tmp_path / "approvals.json"
+    tb, res = run_with(OfflineAgent(), approvals=path)
+    rid = _merge_request(res)
+    tb.approvals.approve(rid, "billing"); tb.approvals.approve(rid, "security")
+    for sig in tb.approvals.data[rid]["signatures"].values():
+        sig["at"] = "2020-01-01T00:00:00+00:00"
+    assert not tb.approvals.is_approved(rid)
+
+
+def test_approval_date_cannot_be_edited_to_dodge_expiry(tmp_path):
+    tb, res = run_with(OfflineAgent(), approvals=tmp_path / "approvals.json")
+    rid = _merge_request(res)
+    tb.approvals.approve(rid, "billing"); tb.approvals.approve(rid, "security")
+    assert tb.approvals.is_approved(rid)
+    tb.approvals.data[rid]["signatures"]["security"]["at"] = "2099-01-01T00:00:00+00:00"
+    assert not tb.approvals.is_approved(rid)               # la fecha esta dentro de la firma
 
 
 # ---------- 5. Trazabilidad ----------
@@ -256,3 +299,37 @@ def test_ci_gate_blocks_only_new_findings():
           "--baseline", str(ROOT / "data" / "baseline.json")])          # no falla
     with pytest.raises(SystemExit):
         main(["gate", "--findings", str(ROOT / "data" / "findings_extended.json")])
+
+
+# ---------- 8. Revision adversarial post-entrega ----------
+def test_fixed_version_is_not_shared_across_distros():
+    findings = copy.deepcopy(FINDINGS)
+    other = copy.deepcopy(findings[4])                      # openssl sin fixedVersion...
+    other.update(id="vuln-099")
+    other["package"]["distro"] = "debian-11"                # ...pero en otra distro
+    other["asset"] = {"service": "old-svc", "image": "old-svc:1", "environment": "production"}
+    findings.append(other)
+    tb = prepare(findings, INVENTORY, POLICY)
+    case = next(c for c in tb.cases.values() if "vuln-099" in c["finding_ids"])
+    assert not case["package"].get("fixedVersion")
+
+
+class BrokenClient:
+    """Simula que el proveedor de IA cae a mitad de la corrida."""
+    def __init__(self):
+        self.messages = self
+        self.calls = 0
+
+    def create(self, **kw):
+        self.calls += 1
+        raise ConnectionError("proveedor de IA no disponible")
+
+
+def test_llm_outage_falls_back_to_deterministic_agent():
+    from triage.engine import run as engine_run
+    tb, results = engine_run(ROOT / "data" / "findings.json", ROOT / "data" / "inventory.json",
+                             ClaudeAgent(model="fake", client=BrokenClient()))
+    res = {r["case"]["case_id"]: r for r in results}
+    assert {cid: r["assessment"]["priority"] for cid, r in res.items()} == EXPECTED
+    assert all(r["summary"] for r in results)
+    assert any(e["event"] == "AGENT_FAILURE" for e in tb.audit.events)

@@ -32,9 +32,9 @@ Reglas que no puedes romper:
 class OfflineAgent:
     name = "offline-planner"
 
-    def run(self, tb: Toolbox) -> None:
+    def run(self, tb: Toolbox, case_ids=None) -> None:
         tb.actor = "agent:offline"
-        for cid in tb.cases:
+        for cid in (case_ids if case_ids is not None else tb.cases):
             tb.get_case(cid)
             ev = tb.evaluate_case(cid)
             for v in ev["assessment"]["voi"]:

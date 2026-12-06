@@ -88,7 +88,11 @@ def main(argv=None):
             store.approve(args.request_id, args.approver)
         except (KeyError, PermissionError) as e:
             sys.exit(f"Error: {e}")
-        print(f"{args.request_id} aprobado por {args.approver}. Vuelve a correr 'run' para ejecutar el paso.")
+        missing = store.missing(args.request_id)
+        if missing:
+            print(f"{args.request_id}: firma de {args.approver} registrada. Falta: {', '.join(missing)} (doble control).")
+        else:
+            print(f"{args.request_id} aprobado por todos. Vuelve a correr 'run' para ejecutar el paso.")
     else:
         ok, msg = AuditLog.verify(OUT / "audit.jsonl")
         print(("OK: " if ok else "FALLA: ") + msg)

@@ -22,6 +22,8 @@ Usé IA igual que en el trabajo: varios asistentes en paralelo para el diseño, 
 7. **Prueba con Claude real.** Corrí el agente con la API de Claude: las prioridades fueron idénticas a las del modo determinista y el modelo no intentó cerrar la 003. La decisión no depende del modelo.
 8. **Revisión final contra el enunciado.** Encontré que el diseño solo cubría dependencias e imágenes, pero el enunciado menciona también hallazgos de análisis estático en código propio (por ejemplo, una inyección SQL) y CVE del kernel en servidores. Un hallazgo SAST no tiene paquete ni versión corregida. Agregué soporte para ambos y dos ejemplos propios (007 y 008), un gate preventivo para CI con un workflow de GitHub Actions y verifiqué en fuentes de AWS las tecnologías citadas (Inspector code security, el nuevo Security Hub con OCSF, el callback waitForTaskToken de Step Functions).
 
+9. **Revisión adversarial post-entrega.** Con el plazo extendido, le pedí a otro asistente (ChatGPT) que evaluara el repositorio como un revisor crítico y verifiqué cada hallazgo contra el código. Cuatro eran reales y los corregí con pruebas (detalle en la tabla). Los demás eran limitaciones ya declaradas del prototipo (acciones simuladas, inmutabilidad del registro en producción). También adopté su crítica al modelo: el resultado es un **índice de riesgo contextual** con estructura bayesiana; asumir independencia entre factores es una simplificación, y que Monte Carlo muestre estabilidad no prueba que las probabilidades sean exactas.
+
 ## Intentos que no funcionaron o corregí
 
 | Intento | Problema | Corrección |
@@ -33,6 +35,9 @@ Usé IA igual que en el trabajo: varios asistentes en paralelo para el diseño, 
 | Servidor MCP | La versión 2 del SDK renombró `FastMCP` a `MCPServer` | Importar con compatibilidad para las versiones 1 y 2 |
 | Monte Carlo, versión 1 | Mostraba 100 % de estabilidad, lo que podía parecer un modelo sin incertidumbre | Agregar la estabilidad del modelo **sin reglas**: así se ve que el modelo fluctúa en 003 y 004+005 y que son las reglas las que fijan la decisión |
 | Primera versión sin hallazgos SAST | Un hallazgo de código propio sin `package` ni `cvss` producía un PR "a None" | Normalizar por CWE + ubicación, usar la severidad del escáner y un plan propio: PR en borrador y revisión humana, nunca auto-merge |
+| Aprobaciones de nivel 2 (revisión adversarial) | El diseño decía que el merge lo aprueban el dueño **y** Seguridad, pero el código aceptaba a cualquiera de los dos. Además, la aprobación dependía solo del id del paso y no del cambio, y no expiraba | Doble control (firman todos los aprobadores), firma ligada a acción, recurso, versión objetivo y versión de la política, y expiración de 72 h. Al escribir la prueba apareció otro hueco: el paso de merge no llevaba la versión objetivo; ahora todos los pasos de nivel 2 la llevan. Al aplicar el parche, Claude Code detectó que la fecha de la firma no entraba en el HMAC (se podía editar para saltarse la expiración); ahora la fecha está firmada. |
+| Correlación (revisión adversarial) | El último paso compartía la versión corregida entre casos con el mismo CVE y paquete **sin mirar la distro**: un openssl de Debian 11 recibiría la versión de Debian 12 | Agrupar también por distro/ecosistema |
+| Caída del LLM (revisión adversarial) | Si la API de Claude fallaba, se detenía todo el triage (lo vivimos con el error 400) | Se registra `AGENT_FAILURE` y los casos pendientes siguen con el agente determinista |
 | Corrida con Claude real | Falló con un error 400: el código no reenviaba intactos los bloques de razonamiento (*thinking*) del modelo, porque `ClaudeAgent._to_dict` descartaba su texto y su firma | `ClaudeAgent.run` reenvía al historial los bloques originales de la respuesta; `_to_dict` queda solo para la transcripción |
 
 
@@ -46,7 +51,7 @@ Usé IA igual que en el trabajo: varios asistentes en paralelo para el diseño, 
 
 ## Cómo verifiqué
 
-- 24 pruebas automáticas (`python -m pytest -q`). Incluyen un agente adversarial que obedece la inyección y un cliente LLM simulado que intenta cerrar la 003.
+- 29 pruebas automáticas (`python -m pytest -q`). Incluyen un agente adversarial que obedece la inyección y un cliente LLM simulado que intenta cerrar la 003.
 - Ejecuté los tres modos (`offline`, `adversarial` y el flujo de aprobación) y la verificación de la auditoría.
 - El análisis de Monte Carlo está en `montecarlo.txt`.
 - Revisé el documento de diseño renderizado: tiene 2 páginas.

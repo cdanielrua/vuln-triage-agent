@@ -84,7 +84,16 @@ def run(findings_path, inventory_path, agent, policy_path=None, approvals_path=N
     policy = load_policy(policy_path) if policy_path else load_policy()
     tb = prepare(load_json(findings_path), load_json(inventory_path), policy, approvals_path)
     tb.audit.log("AGENT_START", [], {"agent": agent.name})
-    agent.run(tb)
+    try:
+        agent.run(tb)
+    except Exception as e:  # el proveedor de IA falla: el triage no se detiene
+        from .agent import OfflineAgent
+        pending = [cid for cid in tb.cases if cid not in tb.summaries]
+        tb.audit.log("AGENT_FAILURE", pending, {
+            "agent": agent.name, "error": f"{type(e).__name__}: {str(e)[:300]}",
+            "fallback": "offline-planner para los casos pendientes",
+        })
+        OfflineAgent().run(tb, pending)
     results = finalize(tb)
     tb.approvals.save()
     return tb, results

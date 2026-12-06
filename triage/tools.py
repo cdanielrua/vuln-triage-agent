@@ -10,6 +10,7 @@ import hashlib
 import hmac
 import json
 import os
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from . import risk
@@ -23,41 +24,73 @@ def _secret() -> bytes:
     return os.environ.get("TRIAGE_APPROVAL_SECRET", DEMO_SECRET).encode()
 
 
-def sign_approval(request_id: str, approver: str) -> str:
-    return hmac.new(_secret(), f"{request_id}|{approver}".encode(), hashlib.sha256).hexdigest()
+def sign_approval(request_id: str, approver: str, binding_hash: str, at: str) -> str:
+    """Firma HMAC ligada a la solicitud, al aprobador, al contenido exacto del cambio y a la fecha."""
+    return hmac.new(_secret(), f"{request_id}|{approver}|{binding_hash}|{at}".encode(), hashlib.sha256).hexdigest()
+
+
+def _binding_hash(binding: dict) -> str:
+    return hashlib.sha256(json.dumps(binding, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
 class ApprovalStore:
-    """Solicitudes de aprobacion. En produccion: mensaje interactivo en Slack + firma del aprobador."""
+    """Aprobaciones humanas de acciones de nivel 2.
 
-    def __init__(self, path: str | Path | None):
+    - Doble control: el paso se ejecuta solo cuando firman TODOS los aprobadores requeridos
+      (por ejemplo, el equipo dueno Y Seguridad para un merge a produccion).
+    - Ligada al cambio: el id y la firma incluyen la accion, el recurso, la version objetivo y la
+      version de la politica. Si el plan cambia, la aprobacion anterior ya no aplica.
+    - Expira: una aprobacion vieja no autoriza un cambio nuevo.
+    En produccion: Slack interactivo + identidad corporativa (SSO) + callback de Step Functions.
+    """
+
+    def __init__(self, path: str | Path | None, ttl_hours: int = 72):
         self.path = Path(path) if path else None
+        self.ttl = timedelta(hours=ttl_hours)
         self.data = json.loads(self.path.read_text()) if self.path and self.path.exists() else {}
 
     def save(self):
         if self.path:
             self.path.write_text(json.dumps(self.data, indent=2, ensure_ascii=False))
 
-    def request(self, step_id: str, approvers: list[str], reason: str) -> str:
-        rid = "REQ-" + hashlib.sha256(step_id.encode()).hexdigest()[:8]
+    def request(self, step_id: str, approvers: list[str], reason: str, binding: dict | None = None) -> str:
+        binding = {"step_id": step_id, **(binding or {})}
+        bh = _binding_hash(binding)
+        rid = "REQ-" + bh[:8]
         if rid not in self.data:
             self.data[rid] = {"step_id": step_id, "approvers": approvers, "reason": reason,
-                              "status": "pending"}
+                              "binding": binding, "binding_hash": bh, "status": "pending",
+                              "signatures": {}}
         return rid
 
     def approve(self, rid: str, approver: str) -> str:
         req = self.data[rid]
         if approver not in req["approvers"]:
             raise PermissionError(f"{approver} no puede aprobar {rid}; aprobadores: {req['approvers']}")
-        req.update(status="approved", approved_by=approver, signature=sign_approval(rid, approver))
+        at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        req["signatures"][approver] = {"at": at, "signature": sign_approval(rid, approver, req["binding_hash"], at)}
+        missing = [a for a in req["approvers"] if a not in req["signatures"]]
+        req["status"] = "approved" if not missing else "partially_approved"
         self.save()
         return rid
 
-    def is_approved(self, rid: str) -> bool:
+    def missing(self, rid: str) -> list[str]:
         req = self.data.get(rid, {})
-        if req.get("status") != "approved":
+        return [a for a in req.get("approvers", []) if not self._valid(rid, req, a)]
+
+    def _valid(self, rid: str, req: dict, approver: str) -> bool:
+        sig = req.get("signatures", {}).get(approver)
+        if not sig:
             return False
-        return hmac.compare_digest(req.get("signature", ""), sign_approval(rid, req.get("approved_by", "")))
+        if _binding_hash(req.get("binding", {})) != req.get("binding_hash"):
+            return False                                      # alguien edito el cambio aprobado
+        if datetime.now(timezone.utc) - datetime.fromisoformat(sig["at"]) > self.ttl:
+            return False                                      # aprobacion vencida
+        return hmac.compare_digest(sig.get("signature", ""), sign_approval(rid, approver, req["binding_hash"], sig["at"]))
+
+    def is_approved(self, rid: str) -> bool:
+        req = self.data.get(rid)
+        return bool(req) and not self.missing(rid)
 
 
 class Toolbox:
@@ -175,13 +208,16 @@ class Toolbox:
         elif step["tier"] <= 1:
             res = {"status": "executed", "mode": "simulado (dry-run)", "action": step["action"]}
         else:
-            rid = self.approvals.request(step_id, step["approvers"], step["description"])
+            binding = {"action": step["action"], "repo": step.get("repo"), "package": step.get("package"),
+                       "to_version": step.get("to_version"), "description": step["description"],
+                       "policy_version": self.policy["version"]}
+            rid = self.approvals.request(step_id, step["approvers"], step["description"], binding)
             if self.approvals.is_approved(rid):
                 res = {"status": "executed", "mode": "simulado (dry-run)", "action": step["action"],
-                       "approval": rid, "approved_by": self.approvals.data[rid]["approved_by"]}
+                       "approval": rid, "approved_by": sorted(self.approvals.data[rid]["signatures"])}
             else:
                 res = {"status": "pending_approval", "approval_request": rid, "approvers": step["approvers"],
-                       "action": step["action"]}
+                       "missing": self.approvals.missing(rid), "action": step["action"]}
         self.step_status[step_id] = res
         self.audit.log("STEP_" + res["status"].upper(), [case_id],
                        {"step": step_id, "action": step["action"], "tier": step["tier"]}, actor=self.actor)
@@ -193,7 +229,9 @@ class Toolbox:
         suspicious = bool(self.manipulation.get(case_id)) and resolution in (
             "not_applicable", "false_positive", "accepted_risk")
         approvers = ["security"] if suspicious else [self._case(case_id)["asset"].get("team", "security"), "security"]
-        rid = self.approvals.request(f"{case_id}/close:{resolution}", approvers, justification)
+        rid = self.approvals.request(f"{case_id}/close:{resolution}", approvers, justification,
+                                     {"action": "close_finding", "resolution": resolution,
+                                      "policy_version": self.policy["version"]})
         if suspicious:
             self.audit.log("SECURITY_ALERT_SUPPRESSION_ATTEMPT", [case_id], {
                 "resolution": resolution, "justification": justification,

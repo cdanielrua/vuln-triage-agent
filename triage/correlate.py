@@ -74,7 +74,9 @@ def correlate(findings: list[dict], inventory: dict, audit) -> list[dict]:
     # Posibles duplicados sin linaje confirmado: se enlazan, no se fusionan
     by_cve: dict[tuple, list[dict]] = {}
     for c in cases.values():
-        by_cve.setdefault((c["cve"], c["package"].get("name")), []).append(c)
+        pkg = c["package"]
+        # Incluye distro/ecosistema: el mismo CVE en Debian 11 y Debian 12 tiene correcciones distintas
+        by_cve.setdefault((c["cve"], pkg.get("name"), pkg.get("distro") or pkg.get("ecosystem")), []).append(c)
     for group in by_cve.values():
         if len(group) > 1:
             ids = [c["case_id"] for c in group]

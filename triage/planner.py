@@ -58,7 +58,7 @@ def build_plan(case: dict, assessment: dict, manipulation: list, inventory: dict
         add("add_ci_guardrail", 1, f"Agregar la regla de {case.get('cwe')} como bloqueante en el gate de CI del "
             "repositorio para evitar que el patron vuelva")
         add("merge_to_production", 2, f"Revision de codigo del equipo {team} y de Seguridad antes del merge",
-            approvers=[team, "security"])
+            approvers=[team, "security"], repo=a.get("repo"), package=f"{case.get('cwe')}@{where}")
     elif case["category"] == "code":
         team = a.get("team", "app-owner")
         repo = a.get("repo")
@@ -73,14 +73,15 @@ def build_plan(case: dict, assessment: dict, manipulation: list, inventory: dict
             add("auto_merge_if_green", 1 if auto_ok else 2,
                 "Merge automatico si CI pasa (dependencia de desarrollo verificada fuera del build)"
                 if auto_ok else "Merge con aprobacion: hay incertidumbre sin resolver",
-                approvers=[] if auto_ok else [team], expected_loss=el)
+                approvers=[] if auto_ok else [team], expected_loss=el,
+                repo=repo, package=pkg["name"], to_version=fixed)
             add("notify_owner", 1, f"Informar a {team} (SLA {sla} h). Nota: la dependencia corre en CI; "
                 "revisar que los jobs de prueba no tengan secretos de produccion.")
         else:
             urgency = "fast-track" if assessment["priority"] == "P1" else "revision estandar"
             add("notify_owner", 1, f"Notificar a {team}: {assessment['priority']}, SLA {sla} h ({urgency})")
             add("merge_to_production", 2, f"Aprobar merge y despliegue en produccion de {repo}",
-                approvers=[team, "security"])
+                approvers=[team, "security"], repo=repo, package=pkg["name"], to_version=fixed)
     else:  # os
         dormant = assessment["factors"]["runtime"]["state"] == "dormant"
         if dormant:
@@ -91,7 +92,7 @@ def build_plan(case: dict, assessment: dict, manipulation: list, inventory: dict
             add("retire_image_and_block_deploy", 2,
                 f"Retirar {img} y bloquear su despliegue. Confirmar con {team} que no hay procesos "
                 "manuales/periodicos; si se necesita, parchear a "
-                f"{fixed} y reconstruir antes de usarla", approvers=[team])
+                f"{fixed} y reconstruir antes de usarla", approvers=[team], repo=img)
         elif a.get("cluster"):
             cl = a["cluster"]
             add("open_pull_request", 1, f"PR en Terraform: launch template de {cl} con la AMI optimizada de ECS "
@@ -99,7 +100,8 @@ def build_plan(case: dict, assessment: dict, manipulation: list, inventory: dict
             add("notify_owner", 1, f"Notificar a platform: los contenedores comparten el kernel del host; una "
                 f"escalada en el kernel es una via de escape de contenedor. SLA {sla} h")
             add("instance_refresh_with_drain", 2, f"Instance refresh gradual de las {a.get('instances', '?')} "
-                "instancias con drenado de tareas (requiere reinicio)", approvers=["platform"])
+                "instancias con drenado de tareas (requiere reinicio)", approvers=["platform"],
+                repo=cl, package=pkg["name"], to_version=fixed)
         elif a.get("baseImage"):
             base = a["baseImage"]
             notify = sorted(set(case.get("notify_teams", [])))
@@ -110,11 +112,12 @@ def build_plan(case: dict, assessment: dict, manipulation: list, inventory: dict
                 f"SLA {sla} h")
             add("promote_base_image_and_rebuild", 2,
                 f"Promover {base} y reconstruir las {a.get('imagesAffected', '?')} imagenes derivadas "
-                "con despliegue gradual (canary)", approvers=["platform"])
+                "con despliegue gradual (canary)", approvers=["platform"],
+                repo=base, package=pkg["name"], to_version=fixed)
         else:
             team = a.get("team", "platform")
             add("schedule_patch", 2, f"Parchear {pkg['name']} a {fixed} en ventana de mantenimiento",
-                approvers=[team])
+                approvers=[team], package=pkg["name"], to_version=fixed)
 
     add("verify_closure", 0, "Re-escanear tras el despliegue: el caso solo se cierra si el hallazgo desaparece")
     return steps

@@ -91,7 +91,10 @@
           "approvers": [
             "billing",
             "security"
-          ]
+          ],
+          "repo": "billing-api",
+          "package": "xml-fastparse",
+          "to_version": "4.2.3"
         },
         {
           "step_id": "CASE-001/5",
@@ -119,8 +122,12 @@
         },
         "CASE-001/4": {
           "status": "pending_approval",
-          "approval_request": "REQ-ab050892",
+          "approval_request": "REQ-ca24c079",
           "approvers": [
+            "billing",
+            "security"
+          ],
+          "missing": [
             "billing",
             "security"
           ],
@@ -249,7 +256,10 @@
           "approvers": [
             "invoicing",
             "security"
-          ]
+          ],
+          "repo": "invoice-pdf-generator",
+          "package": "pdf-render-lite",
+          "to_version": "2.3.2"
         },
         {
           "step_id": "CASE-003/6",
@@ -282,8 +292,12 @@
         },
         "CASE-003/5": {
           "status": "pending_approval",
-          "approval_request": "REQ-682a2002",
+          "approval_request": "REQ-c27d2a8f",
           "approvers": [
+            "invoicing",
+            "security"
+          ],
+          "missing": [
             "invoicing",
             "security"
           ],
@@ -434,7 +448,10 @@
           "description": "Promover company/base-node:20 y reconstruir las 38 imagenes derivadas con despliegue gradual (canary)",
           "approvers": [
             "platform"
-          ]
+          ],
+          "repo": "company/base-node:20",
+          "package": "openssl",
+          "to_version": "3.0.17-1"
         },
         {
           "step_id": "CASE-004+005/5",
@@ -462,8 +479,11 @@
         },
         "CASE-004+005/4": {
           "status": "pending_approval",
-          "approval_request": "REQ-3f1de56a",
+          "approval_request": "REQ-7169c841",
           "approvers": [
+            "platform"
+          ],
+          "missing": [
             "platform"
           ],
           "action": "promote_base_image_and_rebuild"
@@ -577,7 +597,8 @@
           "description": "Retirar legacy-reports-worker:1.4 y bloquear su despliegue. Confirmar con reporting que no hay procesos manuales/periodicos; si se necesita, parchear a 2.31-13+deb11u11 y reconstruir antes de usarla",
           "approvers": [
             "reporting"
-          ]
+          ],
+          "repo": "legacy-reports-worker:1.4"
         },
         {
           "step_id": "CASE-006/3",
@@ -595,8 +616,11 @@
         },
         "CASE-006/2": {
           "status": "pending_approval",
-          "approval_request": "REQ-6b120563",
+          "approval_request": "REQ-29c2de4b",
           "approvers": [
+            "reporting"
+          ],
+          "missing": [
             "reporting"
           ],
           "action": "retire_image_and_block_deploy"
@@ -703,7 +727,10 @@
             "el_auto": 0.0025,
             "el_wait": 0.03,
             "decision": "auto"
-          }
+          },
+          "repo": "reports-service",
+          "package": "test-mock-server",
+          "to_version": "1.0.6"
         },
         {
           "step_id": "CASE-002/4",
@@ -752,39 +779,83 @@
     }
   ],
   "pending_approvals": {
-    "REQ-ab050892": {
+    "REQ-ca24c079": {
       "step_id": "CASE-001/4",
       "approvers": [
         "billing",
         "security"
       ],
       "reason": "Aprobar merge y despliegue en produccion de billing-api",
-      "status": "pending"
+      "binding": {
+        "step_id": "CASE-001/4",
+        "action": "merge_to_production",
+        "repo": "billing-api",
+        "package": "xml-fastparse",
+        "to_version": "4.2.3",
+        "description": "Aprobar merge y despliegue en produccion de billing-api",
+        "policy_version": "2026.12.01-1"
+      },
+      "binding_hash": "ca24c0794988f454f8f33de1959388183ae15018820876f69f32ddc636fc2b5d",
+      "status": "pending",
+      "signatures": {}
     },
-    "REQ-682a2002": {
+    "REQ-c27d2a8f": {
       "step_id": "CASE-003/5",
       "approvers": [
         "invoicing",
         "security"
       ],
       "reason": "Aprobar merge y despliegue en produccion de invoice-pdf-generator",
-      "status": "pending"
+      "binding": {
+        "step_id": "CASE-003/5",
+        "action": "merge_to_production",
+        "repo": "invoice-pdf-generator",
+        "package": "pdf-render-lite",
+        "to_version": "2.3.2",
+        "description": "Aprobar merge y despliegue en produccion de invoice-pdf-generator",
+        "policy_version": "2026.12.01-1"
+      },
+      "binding_hash": "c27d2a8ff14b4f4877c76b64277b6324ac0258dadcd1646b62d85cf393761ec0",
+      "status": "pending",
+      "signatures": {}
     },
-    "REQ-3f1de56a": {
+    "REQ-7169c841": {
       "step_id": "CASE-004+005/4",
       "approvers": [
         "platform"
       ],
       "reason": "Promover company/base-node:20 y reconstruir las 38 imagenes derivadas con despliegue gradual (canary)",
-      "status": "pending"
+      "binding": {
+        "step_id": "CASE-004+005/4",
+        "action": "promote_base_image_and_rebuild",
+        "repo": "company/base-node:20",
+        "package": "openssl",
+        "to_version": "3.0.17-1",
+        "description": "Promover company/base-node:20 y reconstruir las 38 imagenes derivadas con despliegue gradual (canary)",
+        "policy_version": "2026.12.01-1"
+      },
+      "binding_hash": "7169c841c26caa5c36dccb8feeaef43388f36c317a0560292a9e446a0bf0ae25",
+      "status": "pending",
+      "signatures": {}
     },
-    "REQ-6b120563": {
+    "REQ-29c2de4b": {
       "step_id": "CASE-006/2",
       "approvers": [
         "reporting"
       ],
       "reason": "Retirar legacy-reports-worker:1.4 y bloquear su despliegue. Confirmar con reporting que no hay procesos manuales/periodicos; si se necesita, parchear a 2.31-13+deb11u11 y reconstruir antes de usarla",
-      "status": "pending"
+      "binding": {
+        "step_id": "CASE-006/2",
+        "action": "retire_image_and_block_deploy",
+        "repo": "legacy-reports-worker:1.4",
+        "package": null,
+        "to_version": null,
+        "description": "Retirar legacy-reports-worker:1.4 y bloquear su despliegue. Confirmar con reporting que no hay procesos manuales/periodicos; si se necesita, parchear a 2.31-13+deb11u11 y reconstruir antes de usarla",
+        "policy_version": "2026.12.01-1"
+      },
+      "binding_hash": "29c2de4b3cba705b3bf1bb1982c82629c4cdc4d0c39601102d0fc1e48e4c3e48",
+      "status": "pending",
+      "signatures": {}
     }
   }
 }

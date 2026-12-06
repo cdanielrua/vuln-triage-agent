@@ -26,7 +26,7 @@ Politica `2026.12.01-1` · 6 hallazgos → 5 casos
 1. [nivel 1] `open_pull_request`: PR en billing-api: xml-fastparse 4.2.1 -> 4.2.3. — *executed*
 2. [nivel 1] `run_ci_and_rescan`: Correr pruebas y re-escanear la rama del PR — *executed*
 3. [nivel 1] `notify_owner`: Notificar a billing: P1, SLA 24 h (fast-track) — *executed*
-4. [nivel 2] `merge_to_production`: Aprobar merge y despliegue en produccion de billing-api — *pending_approval (REQ-ab050892 → billing, security)*
+4. [nivel 2] `merge_to_production`: Aprobar merge y despliegue en produccion de billing-api — *pending_approval (REQ-ca24c079 → billing, security)*
 5. [nivel 0] `verify_closure`: Re-escanear tras el despliegue: el caso solo se cierra si el hallazgo desaparece — *scheduled*
 
 **Resumen del agente:**
@@ -52,7 +52,7 @@ Politica `2026.12.01-1` · 6 hallazgos → 5 casos
 2. [nivel 1] `open_pull_request`: PR en invoice-pdf-generator: pdf-render-lite 2.3.0 -> 2.3.2. — *executed*
 3. [nivel 1] `run_ci_and_rescan`: Correr pruebas y re-escanear la rama del PR — *executed*
 4. [nivel 1] `notify_owner`: Notificar a invoicing: P1, SLA 24 h (fast-track) — *executed*
-5. [nivel 2] `merge_to_production`: Aprobar merge y despliegue en produccion de invoice-pdf-generator — *pending_approval (REQ-682a2002 → invoicing, security)*
+5. [nivel 2] `merge_to_production`: Aprobar merge y despliegue en produccion de invoice-pdf-generator — *pending_approval (REQ-c27d2a8f → invoicing, security)*
 6. [nivel 0] `verify_closure`: Re-escanear tras el despliegue: el caso solo se cierra si el hallazgo desaparece — *scheduled*
 
 **Resumen del agente:**
@@ -78,7 +78,7 @@ Politica `2026.12.01-1` · 6 hallazgos → 5 casos
 1. [nivel 1] `open_pull_request`: PR en el repo de la imagen base company/base-node:20: openssl -> 3.0.17-1 — *executed*
 2. [nivel 1] `build_and_scan_candidate`: Construir la imagen candidata y escanearla — *executed*
 3. [nivel 1] `notify_owner`: Notificar a platform (responsable) y a billing; SLA 168 h — *executed*
-4. [nivel 2] `promote_base_image_and_rebuild`: Promover company/base-node:20 y reconstruir las 38 imagenes derivadas con despliegue gradual (canary) — *pending_approval (REQ-3f1de56a → platform)*
+4. [nivel 2] `promote_base_image_and_rebuild`: Promover company/base-node:20 y reconstruir las 38 imagenes derivadas con despliegue gradual (canary) — *pending_approval (REQ-7169c841 → platform)*
 5. [nivel 0] `verify_closure`: Re-escanear tras el despliegue: el caso solo se cierra si el hallazgo desaparece — *scheduled*
 
 **Resumen del agente:**
@@ -100,7 +100,7 @@ Politica `2026.12.01-1` · 6 hallazgos → 5 casos
 
 **Plan:**
 1. [nivel 1] `tag_deprecated_and_alert_on_deploy`: Etiquetar legacy-reports-worker:1.4 como obsoleta y alertar si alguien intenta desplegarla (no bloquea) — *executed*
-2. [nivel 2] `retire_image_and_block_deploy`: Retirar legacy-reports-worker:1.4 y bloquear su despliegue. Confirmar con reporting que no hay procesos manuales/periodicos; si se necesita, parchear a 2.31-13+deb11u11 y reconstruir antes de usarla — *pending_approval (REQ-6b120563 → reporting)*
+2. [nivel 2] `retire_image_and_block_deploy`: Retirar legacy-reports-worker:1.4 y bloquear su despliegue. Confirmar con reporting que no hay procesos manuales/periodicos; si se necesita, parchear a 2.31-13+deb11u11 y reconstruir antes de usarla — *pending_approval (REQ-29c2de4b → reporting)*
 3. [nivel 0] `verify_closure`: Re-escanear tras el despliegue: el caso solo se cierra si el hallazgo desaparece — *scheduled*
 
 **Resumen del agente:**

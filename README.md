@@ -55,7 +55,7 @@ Si solo quieres el modo sin conexión, basta con `pip install pyyaml pytest`.
 ```bash
 python -m triage run --agent adversarial  # recomendado primero: un agente que cayó en la inyección es bloqueado
 python -m triage run                      # agente local determinista: sin red ni API key
-python -m pytest -q                       # 24 pruebas: decisiones, inyección, aprobaciones, auditoría, gate
+python -m pytest -q                       # 29 pruebas: decisiones, inyección, aprobaciones, auditoría, gate, caída del LLM
 python -m triage.montecarlo               # robustez de las prioridades ante priors inciertos
 python -m triage run --findings data/findings_extended.json   # + 2 ejemplos propios: SAST y kernel
 ```
@@ -81,12 +81,15 @@ La key nunca va en el repositorio. Las prioridades salen iguales que en el modo 
 Flujo de aprobación humana:
 
 ```bash
-python -m triage run                              # el merge de CASE-001 queda pendiente: REQ-ab050892
-python -m triage approve REQ-ab050892 --as reporting   # rechazado: no es el equipo dueño
-python -m triage approve REQ-ab050892 --as billing     # aprobado y firmado (HMAC)
-python -m triage run                              # ahora el paso se ejecuta (simulado)
+python -m triage run                                 # el merge de CASE-001 queda pendiente: REQ-ca24c079
+python -m triage approve REQ-ca24c079 --as reporting  # rechazado: no es aprobador
+python -m triage approve REQ-ca24c079 --as billing    # firma del dueño registrada; falta Seguridad
+python -m triage approve REQ-ca24c079 --as security   # doble control completo
+python -m triage run                                 # ahora el paso se ejecuta (simulado)
 python -m triage verify-audit                     # verifica la cadena de hashes de la auditoría
 ```
+
+Cada aprobación exige la firma (HMAC) de **todos** los aprobadores del paso, queda ligada al cambio exacto (acción, recurso, versión objetivo y versión de la política) y expira a las 72 horas. Si el plan cambia, se pide una aprobación nueva.
 
 Las salidas quedan en `outputs/`: `report.md`, `report.json`, `audit.jsonl` y `approvals.json`.
 
@@ -140,6 +143,6 @@ docs/                  diagrama, documento de diseño, supuestos, anexos
 
 ## Alcance de este prototipo
 
-Está implementado y funciona: normalización, correlación, modelo de riesgo, reglas, valor de la información, planes, la puerta de permisos con aprobaciones firmadas, la auditoría, el agente con Claude (probado con la API real) y el modo sin conexión, el servidor MCP, el gate de CI y las pruebas.
+Está implementado y funciona: normalización, correlación, modelo de riesgo, reglas, valor de la información, planes, la puerta de permisos con aprobaciones firmadas, la auditoría, el agente con Claude (probado con la API real), el modo sin conexión y el paso automático a él si el LLM falla, el servidor MCP, el gate de CI y las pruebas.
 
 Está simulado: el inventario, la inteligencia de amenazas y las acciones (los PR, despliegues y notificaciones no tocan sistemas reales). En producción, cada una de estas piezas se conecta a AWS y GitHub, como se describe en el documento de diseño.
